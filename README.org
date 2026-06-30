@@ -1,0 +1,918 @@
+#+title: fancy-C-x-C-e — Unified Interactive-Eval Dispatch
+#+author: Musa Al-hassy
+#+email: alhassy@gmail.com
+#+options: toc:2
+
+# Render diagram: (progn (use-package ob-latex-as-png :ensure t)
+#                        (add-hook 'org-babel-after-execute-hook 'org-redisplay-inline-images))
+#+begin_src latex-as-png :file fancy-C-x-C-e-overview.png :resolution "720" :results raw value replace :exports results 
+\usepackage{smartdiagram}
+\usepackage{graphicx}
+% in
+\vspace{1.5em}
+\centering{One macro, \texttt{define-C-x-C-e-extension},\\upgrades \texttt{C-x C-e} for every form you care about.}
+\vspace{1em}
+\smartdiagramset{
+  planet color=black!75,
+  planet size=3.5cm,
+  planet font=\normalfont\bfseries\normalsize,
+  satellite size=3.6cm,
+  satellite font=\normalfont\small,
+  satellite text width=3.5cm,
+  distance planet-satellite=5.7cm,
+  connection color=gray!60,
+  connection line width=0.06cm,
+  text color=black,
+  font=\small\sffamily
+}
+\newcommand{\new}[1]{{\large \texttt{\mbox{#1}}}}
+\newcommand{\replaces}{\\[1em]\textcolor{black!80}{replaces}\vspace{0em}}
+\newcommand{\andAlso}{\\\textcolor{black!80}{and}\vspace{-1em}}
+\newcommand{\old}[1]{\\[1em]\textcolor{black!70}{\texttt{\mbox{#1}}}}
+\resizebox{1.0\textwidth}{!}{%
+\smartdiagram[constellation diagram]{%
+  {\color{white}\mbox{\LARGE\texttt{fancy-C-x-C-e}}\\[0.6em]\mbox{\large C-x C-e, upgraded}},
+  \new{inline overlay} \replaces \old{eros}\andAlso{}\old{eval-sexp-fu},
+  \new{defvar = setq} \replaces \old{kill \& restart}\andAlso{}\old{rsw-elisp},
+  \new{C-u → macrostep} \replaces \old{M-: macroexpand-1},
+  \new{'foo → value} \replaces \old{M-: symbol-value},
+  \new{one declaration} \replaces \old{ad-hoc :around}\andAlso{}\old{per-package},
+  \new{(\&any head)} \replaces \old{impossible before},
+  \new{auto load-guard} \replaces \old{manual}\andAlso{}\old{load-file-name}
+}} % end \resizebox + \smartdiagram
+#+end_src
+
+current-prefix-arg
+
+#+RESULTS:
+[[file:fancy-C-x-C-e-overview.png]]
+
+#+begin_src latex-as-png :file fancy-C-x-C-e-prefix-ladder.png :resolution "720" :results raw value replace :exports results
+\usepackage{smartdiagram}
+\usepackage{graphicx}
+\usepackage{xcolor}
+% in
+\smartdiagramset{
+  priority arrow width=2.6cm,
+  priority arrow height advance=2.35cm,
+  priority arrow head extend=0.25cm,
+  priority item font=\small\sffamily,
+  priority item text width=9cm,
+  priority arrow tip angle=60
+}
+\newcommand{\key}[1]{\texttt{\bfseries #1}}
+\newcommand{\raw}[1]{\textcolor{black!55}{\small\texttt{#1}}}
+\newcommand{\you}{\;\textcolor{teal}{\normalfont\footnotesize$\leftarrow$ \textit{you are here}}}
+\resizebox{0.92\textwidth}{!}{%
+\smartdiagram[priority descriptive diagram]{
+  {\key{C-x C-e}\you\\[0.25em]\raw{raw = nil}\quad Eval the sexp before point.},
+  {\key{C-u 0\; C-x C-e}\\[0.25em]\raw{raw = 0}\quad Eval and insert the result into the buffer.},
+  {\key{C-u C-u\; C-x C-e}\\[0.25em]\raw{raw = (16)}\quad Smart-overlay: \texttt{macrostep} on any macro call.},
+  {\key{C-u -\; C-x C-e}\\[0.25em]\raw{raw = \textquotesingle-}\quad Eval the nearest sexp to point (inner-sexp).},
+  {\key{C-u -N\; C-x C-e}\\[0.25em]\raw{raw = -N}\quad Eval the enclosing list \textit{N} levels up.}
+}}
+#+end_src
+
+#+RESULTS:
+[[file:fancy-C-x-C-e-prefix-ladder.png]]
+
+The same ladder as a quick-reference table:
+
+| Keystroke              | Raw prefix  | Behaviour                                         |
+|------------------------+-------------+---------------------------------------------------|
+| ~C-x C-e~              | ~nil~       | Eval sexp before point  ← /you are here/          |
+| ~C-u 0 C-x C-e~        | ~0~         | Eval + insert result into buffer                  |
+| ~C-u C-u C-x C-e~      | ~(16)~      | Smart-overlay: ~macrostep~ on macro calls         |
+| ~C-u - C-x C-e~        | ~'-~        | Eval nearest sexp to point (inner-sexp heuristic) |
+| ~C-u -N C-x C-e~       | ~-N~        | Eval enclosing list /N/ levels up                 |
+
+* What problem does this solve?
+
+Evaluating a form with ~C-x C-e~ (~eval-last-sexp~) often warrants
+extra behaviour *beyond* the raw evaluation ---but only when you're
+working interactively, not when Emacs is loading a file at startup.
+
+Three places in my config independently implemented the same pattern:
+
+| Location                    | Form head                 | Extra behaviour                          |
+|-----------------------------+---------------------------+------------------------------------------|
+| ~init.org~                  | ~defvar~                  | Also ~setq~ the value; ~C-u~ peeks it   |
+| ~~/snap~                    | each snap test macro      | Auto-run the generated ERT test          |
+| ~~/actionable-query~        | ~actionable-query-defview~| Open the view buffer                     |
+
+All three share the same structure:
+
+#+begin_src emacs-lisp
+(advice-add #'eval-last-sexp :around
+  (lambda (orig-fn &rest args)
+    (apply orig-fn args)
+    (when (null load-file-name)   ; ← only during interactive eval
+      ...)))
+#+end_src
+
+This package extracts that skeleton into a single, ergonomic API so any
+package can register such behaviour in one readable declaration.
+
+* The Pattern
+
+Extensions hook into ~eval-last-sexp~ via a shared ~:around~ advice.
+Before calling the underlying ~eval-last-sexp~, the advice peeks at the
+sexp before point.  After the eval completes (even if it errors),
+if the sexp's head has a registered extension *and* ~load-file-name~
+is ~nil~ (i.e., we're in an interactive session, not loading a file),
+the extension body runs.
+
+Key properties:
+
+- **Eval always runs first** ---the extension is an /after/ hook,
+  not a replacement.
+- **Suppressed during file load** ---~load~, ~require~, and
+  ~org-babel-load-file~ all bind ~load-file-name~, so extensions are
+  no-ops during startup.
+- **~current-prefix-arg~ is available** inside the body for ~C-u~
+  branching, naturally, since the command loop sets it before
+  ~eval-last-sexp~ is ever called.
+- **~fancy-C-x-C-e-value~ is available** inside the body as the return
+  value of ~eval-last-sexp~ ---~nil~ when eval signalled an error.
+  Exactly analogous to ~current-prefix-arg~: a free variable the
+  dispatch binds before calling the extension.
+- **Eval errors don't suppress the extension** ---if the evaluated
+  form signals an error, the extension still fires, then the error
+  re-propagates normally.
+
+* Installation
+
+Clone the repo and ~require~ it:
+
+#+begin_src emacs-lisp
+(add-to-list 'load-path "~/fancy-C-x-C-e")
+(require 'fancy-C-x-C-e)
+#+end_src
+
+Or via ~use-package~ with a local path.  The package depends only on
+~cl-lib~ (built into Emacs ≥ 27.1) and Emacs ≥ 27.1 itself.
+
+* API
+
+** ~define-C-x-C-e-extension~ (macro)
+
+#+begin_src emacs-lisp 
+(define-C-x-C-e-extension FORM-HEAD (ARG1 ARG2 …) BODY…)
+#+end_src
+
+The high-level entry point.  FORM-HEAD is the symbol at the car of the
+sexp to intercept.  ARG-LIST destructures the *arguments* (the ~cdr~)
+of the form:
+
+#+begin_src emacs-lisp
+;; For (defvar NAME VALUE DOCSTRING):
+(define-C-x-C-e-extension defvar (name value _docs)
+  (when value
+    (if current-prefix-arg
+        (message "%s → %s" name (symbol-value name))
+      (set name (eval value)))))
+#+end_src
+
+ARG-LIST may be shorter than the actual form ---trailing positions
+receive ~nil~.  Prefix symbols with ~_~ to suppress
+~unused-variable~ warnings.
+
+Two free variables are available throughout the body:
+- ~current-prefix-arg~ --- non-nil when ~C-u~ was pressed.
+- ~fancy-C-x-C-e-value~ --- the return value of ~eval-last-sexp~
+  (~nil~ on error).
+
+Both follow the same pattern as ~current-prefix-arg~ in ordinary
+Emacs commands: bound by the runtime, readable without any
+declaration.
+
+An optional /:named NAME/ clause (immediately after the docstring, if
+present) records a name for the extension so it can be removed without
+knowing FORM-HEAD:
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension my-macro (a b)
+  "Optional docstring."
+  :named my-pkg--my-macro-ext
+  (do-something a b))
+
+;; Later:
+(undefine-C-x-C-e-extension my-pkg--my-macro-ext)
+#+end_src
+
+Calling ~define-C-x-C-e-extension~ again for the same FORM-HEAD
+replaces the prior registration.
+
+** ~undefine-C-x-C-e-extension~ (macro)
+
+#+begin_src
+(undefine-C-x-C-e-extension NAME)
+#+end_src
+
+Removes the extension registered with ~:named NAME~.  A no-op if NAME
+was never registered.
+
+** ~undefine-all-C-x-C-e-extensions-for~ (macro)
+
+#+begin_src
+(undefine-all-C-x-C-e-extensions-for FORM-HEAD)
+#+end_src
+
+Removes the registry entry for FORM-HEAD *and* sweeps every ~:named~
+alias that points to it.  A no-op if FORM-HEAD was never registered.
+
+~define-C-x-C-e-extension~ replaces the prior body when called again
+for the same FORM-HEAD, so in the common one-extension-per-head case
+~undefine-C-x-C-e-extension~ suffices.  This utility is for the
+situation where you have accumulated several named registrations against
+the same head ---during iterative development, for instance--- and want
+one call to wipe the slate clean:
+
+#+begin_src emacs-lisp
+;; Registered fce--snap-ext-v1 … fce--snap-ext-v3 against snap-test
+;; over the course of an afternoon's hacking.  One call clears all of it.
+(undefine-all-C-x-C-e-extensions-for snap-test)
+#+end_src
+
+** ~fancy-C-x-C-e-register~ (function)
+
+#+begin_src
+(fancy-C-x-C-e-register FORM-HEAD BODY-FN)
+#+end_src
+
+Low-level API.  BODY-FN is a 1-argument function called with the *full
+sexp* (head + args) after eval.  Use this when BODY needs
+~macroexpand-1~ or the entire form:
+
+#+begin_src emacs-lisp
+(fancy-C-x-C-e-register 'my-test-macro
+  (lambda (form)
+    (let ((expanded (macroexpand-1 form)))
+      (when (and (consp expanded)
+                 (eq (car expanded) 'ert-deftest))
+        (ert (cadr expanded))))))
+#+end_src
+
+** ~fancy-C-x-C-e-unregister~ (function)
+
+#+begin_src
+(fancy-C-x-C-e-unregister FORM-HEAD)
+#+end_src
+
+Removes the extension for FORM-HEAD.  A no-op if FORM-HEAD was not
+registered.
+
+** ~fancy-C-x-C-e-registered-p~ (function)
+
+#+begin_src
+(fancy-C-x-C-e-registered-p FORM-HEAD)   ; → t or nil
+#+end_src
+
+* Built-in Extensions
+
+** ~defvar~ — re-eval acts like ~setq~
+
+Shipped with the package as the canonical exemplar.  Inspired by
+[[https://github.com/rockwotj/rsw-elisp][rsw-elisp]]'s feature of the same name.
+
+- Plain ~C-x C-e~ on ~(defvar VAR VALUE)~ → resets VAR to VALUE
+  immediately, even if VAR is already bound.  No more kill-and-restart
+  just to see a new default take effect.
+- ~C-u C-x C-e~ → messages VAR's *current* value (read-only peek).
+- Bare ~(defvar VAR)~ with no value → no-op.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension defvar (name value _docs)
+  :named fancy-C-x-C-e--defvar
+  (when value
+    (if current-prefix-arg
+        (message "%s → %s" name (symbol-value name))
+      (set name (eval value)))))
+#+end_src
+
+** ~quote~ — peek a symbol's value
+
+~eval-last-sexp~ on ~'foo~ returns the symbol ~foo~ itself ---not very
+useful.  This built-in extension makes ~C-x C-e~ after ~'fill-column~
+message ~fill-column → 72~ instead.
+
+- Only fires when the quoted form is a plain symbol (not a list or
+  number).  ~'(a b c)~ and ~'42~ pass through unchanged.
+- Uses ~symbol-value~ (not ~eval~) deliberately: ~eval~ would recurse
+  into special-form heads such as ~quote~ itself, whereas ~symbol-value~
+  safely retrieves the variable binding without further evaluation.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension quote (body)
+  :named fancy-C-x-C-e--quote
+  (when (symbolp body)
+    (message "%s → %s" body (symbol-value body))))
+#+end_src
+
+* Usage Examples
+
+** ~quote~ — eval a quoted symbol to its value
+
+A one-liner that replaces the slightly awkward default behaviour of
+~eval-last-sexp~ on quoted sexps (which returns the symbol itself):
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension quote (body)
+  (when (symbolp body)
+    (message "%s → %s" body (eval body))))
+#+end_src
+
+~C-x C-e~ after ~'my-var~ now messages the current value of ~my-var~.
+
+** snap: auto-run a test after defining it
+
+Uses ~fancy-C-x-C-e-register~ (low-level) because it needs
+~macroexpand-1~ on the full form:
+
+#+begin_src emacs-lisp
+(fancy-C-x-C-e-register 'snap-define-fixture
+  (lambda (form)
+    (let ((expanded (macroexpand-1 form)))
+      (when (and (consp expanded)
+                 (eq (car expanded) 'ert-deftest))
+        (message "Running: %s" (cadr expanded))
+        (ert (cadr expanded))))))
+#+end_src
+
+~C-u C-x C-e~ on a ~snap-define-relation~ form updates the snapshot
+instead of running:
+
+#+begin_src emacs-lisp
+(fancy-C-x-C-e-register 'snap-define-relation
+  (lambda (form)
+    (if current-prefix-arg
+        (funcall #'snap--update-relation-snapshots)
+      (let ((expanded (macroexpand-1 form)))
+        (when (and (consp expanded)
+                   (eq (car expanded) 'ert-deftest))
+          (ert (cadr expanded)))))))
+#+end_src
+
+** actionable-query: open the view buffer after defining it
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension actionable-query-defview (name &rest _kwargs)
+  "After C-x C-e on a defview form, open the view buffer."
+  :named aq--defview-ext
+  (when (stringp name)
+    (org-ql-view name)))
+#+end_src
+
+** More Common Patterns
+
+The examples below are self-contained ---each works with nothing
+beyond ~(require 'fancy-C-x-C-e)~.  Drop whichever ones fit your
+workflow into your init file.
+
+*** ~defcustom~ ---re-eval acts like ~setq~ (same as ~defvar~)
+
+~defcustom~ has the same "already bound → skip" semantics as ~defvar~,
+so re-evaluating it never updates a live session.  Fix it the same way:
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension defcustom (name value)
+  (when value
+    (if current-prefix-arg
+        (message "%s → %s" name (symbol-value name))
+      (set name (eval value)))))
+#+end_src
+
+Plain ~C-x C-e~ resets the variable; ~C-u C-x C-e~ peeks the current value.
+
+*** ~setq~ ---echo the value you just set
+
+After ~C-x C-e~ on a ~setq~, the minibuffer shows what the variable
+is now holding.  Catches silent typos immediately.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension setq (name _value)
+  (message "%s ← %s" name (symbol-value name)))
+#+end_src
+
+*** ~defun~ ---copy the function name to the kill-ring
+
+After defining a function, its name lands in the kill-ring so you can
+~C-y~ it straight into a ~describe-function~ call or a test invocation.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension defun (name)
+  (kill-new (symbol-name name))
+  (message "Copied: %s" name))
+#+end_src
+
+*** ~ert-deftest~ ---run the test immediately after defining it
+
+The tightest possible TDD loop: write the test, hit ~C-x C-e~, see it
+pass (or fail) in the ~*ert*~ buffer without any extra keystrokes.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension ert-deftest (name)
+  (ert (symbol-name name)))
+#+end_src
+
+~C-u C-x C-e~ still just evaluates and leaves the test un-run, so you
+can define-without-running when building a suite incrementally.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension ert-deftest (name)
+  (unless current-prefix-arg
+    (ert (symbol-name name))))
+#+end_src
+
+*** ~global-set-key~ ---confirm the key description
+
+Catches the classic typo in a ~kbd~ string: you see the actual key
+Emacs registered rather than blindly trusting the source.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension global-set-key (key _command)
+  (message "Bound: %s" (key-description (eval key))))
+#+end_src
+
+*** ~add-hook~ ---verify the hook length after adding
+
+After hooking in a function, the minibuffer reports how many entries
+the hook list now has ---a quick guard against accidental double-adds.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension add-hook (hook _fn)
+  (message "%s: %d entr%s"
+           hook
+           (length (symbol-value hook))
+           (if (= 1 (length (symbol-value hook))) "y" "ies")))
+#+end_src
+
+*** ~use-package~ ---open the package help page after eval
+
+Re-evaluating a ~use-package~ block (e.g., after tweaking ~:bind~ or
+~:custom~) immediately opens the package's description buffer so you can
+confirm what you installed.  ~C-u C-x C-e~ evaluates silently.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension use-package (name)
+  (unless current-prefix-arg
+    (describe-package name)))
+#+end_src
+
+*** ~defalias~ ---jump to the target function's definition
+
+After wiring up an alias you land directly on the aliased function's
+source, making it easy to confirm you pointed at the right symbol.
+~C-u C-x C-e~ defines the alias without navigating away.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension defalias (_alias target)
+  (unless current-prefix-arg
+    (find-function (eval target))))
+#+end_src
+
+*** eros-lite ---overlay the result of ~eval-last-sexp~
+
+~fancy-C-x-C-e-value~ makes an eros-style result overlay trivially
+expressible.  Unlike the real [[https://github.com/xiongtx/eros][eros]], this requires no form-head
+registration ---it fires for every evaluated expression by hooking on
+the sentinel symbol ~t~... actually, overlays want ~:filter-return~
+advice, not a form-head extension.  But the canonical use of
+~fancy-C-x-C-e-value~ is any extension that wants to *display* the
+result alongside its own side-effect:
+
+#+begin_src emacs-lisp
+;; Show the result in the minibuffer for any registered form,
+;; using fancy-C-x-C-e-value inside the body.
+(define-C-x-C-e-extension my-macro (name)
+  (do-something name)
+  (message "↳ %s" (pp-to-string fancy-C-x-C-e-value)))
+#+end_src
+
+For a fully standalone eros-lite that overlays *every* ~C-x C-e~
+result (not just registered forms), the right primitive is
+~:filter-return~ advice, which receives the return value directly:
+
+#+begin_src emacs-lisp
+;;; eros-lite --- overlay the result of C-x C-e.  No dependencies.
+
+(defun eros-lite--show (value)
+  (let* ((str (propertize (format " => %s" (pp-to-string value))
+                          'face '(:foreground "#888" :slant italic)))
+         (ov  (make-overlay (point) (point))))
+    (overlay-put ov 'after-string str)
+    (overlay-put ov 'eros-lite    t)
+    (run-with-timer 0 nil (lambda () (when (overlayp ov) (delete-overlay ov))))))
+
+(defun eros-lite--advice (value)
+  (when (null load-file-name)
+    (dolist (ov (overlays-in (point-min) (point-max)))
+      (when (overlay-get ov 'eros-lite) (delete-overlay ov)))
+    (eros-lite--show value))
+  value)
+
+(advice-add #'eval-last-sexp :filter-return #'eros-lite--advice)
+#+end_src
+
+~:filter-return~ receives the return value and must return it
+(possibly modified; we return it unchanged).  ~fancy-C-x-C-e-value~
+and this advice are orthogonal and coexist without conflict.
+
+*** Map result ---visualise an alist as a ~hierarchy.el~ tree
+
+Sometimes we don't want to add extra behaviour to `C-x C-e` but
+make `C-u C-u C-x C-e` have extra behaviour: Really the more "C-u"
+one presses, the more powerful the command should be 😉
+
+
+
+When a form returns a nested alist (the data shape ~map.el~ works with),
+it's often far clearer to browse it as an interactive tree than to squint
+at a flat minibuffer echo.  This extension inspects
+~fancy-C-x-C-e-value~: if it looks like a map-style alist, it pops open
+a ~hierarchy.el~ widget buffer; otherwise it does nothing and lets the
+built-in overlay handle the display.
+
+Both ~hierarchy~ and ~map~ ship with Emacs ≥ 28.1, so there are no
+extra dependencies.
+
+*Setup* ---evaluate this block once (e.g., add it to your init file
+after ~(require 'fancy-C-x-C-e)~):
+ 
+#+begin_src emacs-lisp
+;; Eval any form returning a nested plist to see the tree browser.
+
+(require 'hierarchy)        ;; Interactive, clickable, views of hierarchical data
+(require 'json-navigator)   ;; hierarchy.el specifically for JSON data
+
+(define-C-x-C-e-extension (&any _head) (&rest _)
+                          :named fce--map-hierarchy-viewer
+                          (when (and (map--plist-p fancy-C-x-C-e-value)
+	                                 (equal (car current-prefix-arg) 16)) ; C-u C-u
+                            ;; Before [C-u C-u] can take place, [C-u C-x C-e] inserts the plist, so kill it first
+                            (backward-sexp) (kill-sexp)
+                            ;; Then show the buffer with the navigatable tree
+                            (with-temp-buffer
+                              (thread-last fancy-C-x-C-e-value
+                                           json-encode-plist
+                                           insert)
+                              (goto-char (point-min))
+                              (json-navigator-navigate-after-point))))
+#+end_src
+
+*Try it* ---define this function and then ~C-u C-u C-x C-e~ the call below it:
+#+begin_src emacs-lisp
+'( :host  "localhost"
+   :ports ( :http 8080
+            :https 8443)
+   :tls   ( :cert "/etc/ssl/cert.pem"
+            :key    "/etc/ssl/key.pem"))   ; C-u C-u C-x C-e here → hierarchy browser opens
+#+end_src
+
+You'll see a collapsible tree:
+
+#+begin_example
+▶ host → localhost
+▶ ports
+    ▶ http  → 8080
+    ▶ https → 8443
+▶ tls
+    ▶ cert → /etc/ssl/cert.pem
+    ▶ key  → /etc/ssl/key.pem
+#+end_example
+
+~C-u C-x C-e~ on the call simply evaluates without opening the browser
+---the catch-all extension fires but ~current-prefix-arg~ being non-nil
+can be used to suppress it, e.g.:
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension (&any _head) (&rest _)
+  :named fce--map-hierarchy-viewer
+  (when (and (not current-prefix-arg)
+             (fce--alist-p fancy-C-x-C-e-value))
+    (pop-to-buffer
+     (hierarchy-tree-display
+      (fce--alist-to-hierarchy fancy-C-x-C-e-value)
+      (lambda (node _indent)
+        (if (fce--alist-p (cdr node))
+            (insert (format "%s" (car node)))
+          (insert (format "%s → %s" (car node) (cdr node)))))))))
+#+end_src
+
+*** Browsing any nested value as a ~hierarchy.el~ tree
+
+The Map-result example above only handles JSON-shaped plists, and
+gets there by round-tripping through ~json-encode-plist~ just to reuse
+[[https://github.com/DamienCassou/json-navigator][json-navigator]]'s display ---needless indirection when
+~fancy-C-x-C-e-value~ is already native Lisp data. ~json-navigator.el~
+itself is a thin, self-contained layer over ~hierarchy.el~: shape
+predicates (~-object-p~, ~-array-p~, ~-pair-p~), a children dispatcher,
+~hierarchy-from-list~, ~hierarchy-tree-display~. Distilling that same
+technique down to plain alists, lists, and vectors ---instead of
+parsed JSON--- needs no extra dependency at all: ~hierarchy.el~ ships
+with Emacs ≥ 28.1, full stop.
+
+*Setup* ---shape predicates and a children dispatcher, mirroring
+~json-navigator-object-p~ / ~-array-p~ / ~-pair-p~ / ~--children~ but
+for Lisp data instead of parsed JSON:
+
+#+begin_src emacs-lisp
+(defun fce-nav--pair-p (x)
+  "X -> non-nil if X is an alist entry (KEY . VALUE), KEY a symbol or string."
+  (and (consp x) (or (symbolp (car x)) (stringp (car x)))))
+
+(defun fce-nav--alist-p (x)
+  "X -> non-nil if X is nil, or a list of FCE-NAV--PAIR-P entries."
+  (or (null x)
+      (and (proper-list-p x) (seq-every-p #'fce-nav--pair-p x))))
+
+(defun fce-nav--seq-p (x)
+  "X -> non-nil if X is a vector, or a non-alist proper list."
+  (or (vectorp x)
+      (and (proper-list-p x) (not (fce-nav--alist-p x)))))
+
+(defun fce-nav--children (x)
+  "X -> X's children for hierarchy.el, or nil if X is a leaf."
+  (cond
+   ((fce-nav--alist-p x) x)             ; children of an alist are its pairs
+   ((fce-nav--pair-p x) (list (cdr x))) ; child of a pair is its value
+   ((fce-nav--seq-p x) (append x nil))  ; children of a seq are its elements
+   (t nil)))
+#+end_src
+
+Label rendering and the display call, mirroring
+~json-navigator--insert~/~--insert-pair~ and
+~json-navigator-display-tree~, with no summarize/ellipsis truncation
+---that machinery exists in ~json-navigator.el~ for huge JSON blobs, and
+a teaching example doesn't need it:
+
+#+begin_src emacs-lisp
+(defun fce-nav--insert (x)
+  "Insert a one-line label for X into the current buffer."
+  (cond
+   ((fce-nav--pair-p x) (insert (format "%s" (car x))))
+   ((fce-nav--alist-p x) (insert "{}"))
+   ((fce-nav--seq-p x) (insert (format "[%d]" (length x))))
+   (t (insert (format "%s" x)))))
+
+(defun fce-nav-display (value)
+  "Pop a hierarchy.el tree browser for VALUE."
+  (switch-to-buffer
+   (hierarchy-tree-display
+    (hierarchy-from-list value t #'fce-nav--children)
+    (lambda (item _indent) (fce-nav--insert (cdr item))))))
+#+end_src
+
+Wire it to ~C-u C-u C-x C-e~, same gating convention as Map-result
+above, so plain ~C-x C-e~ still just evaluates:
+
+#+begin_src emacs-lisp
+(require 'hierarchy)
+
+(define-C-x-C-e-extension (&any _head) (&rest _)
+  :named fce-nav--extension
+  (when (and (equal (car current-prefix-arg) 16) ; C-u C-u
+             (or (fce-nav--alist-p fancy-C-x-C-e-value)
+                 (fce-nav--seq-p fancy-C-x-C-e-value)))
+    (fce-nav-display fancy-C-x-C-e-value)))
+#+end_src
+
+*Try it* ---an alist mixing a nested alist and a vector leaf, then
+~C-u C-u C-x C-e~ the form below:
+
+#+begin_src emacs-lisp
+'((host . "localhost")
+  (ports . ((http . 8080) (https . 8443)))
+  (tags . ["dev" "staging" "prod"]))   ; C-u C-u C-x C-e here → hierarchy browser opens
+#+end_src
+
+The only thing that changes to browse a different shape is
+~fce-nav--children~ ---add a case for ~cl-struct-slot-value~ to browse
+structs, or for a hash table to browse those, and ~fce-nav-display~
+and the extension wiring stay exactly as they are.
+
+*** Teaching union-find: every eval draws the forest
+
+The catch-all hook isn't only a productivity trick ---it's a teaching
+tool. Union-find is the canonical "forest of parent pointers" data
+structure: students build it up one ~union~ call at a time, and
+normally that means squinting at an alist in the minibuffer to see
+whether two trees actually merged. Wire the catch-all extension to
+notice when ~fancy-C-x-C-e-value~ /looks/ like a forest, and every
+~C-x C-e~ instead pops a Graphviz rendering of its current shape.
+
+*Setup* ---the union-find itself, the dumbest correct version (no
+path compression, no union by rank ---this is for watching the
+structure change, not for asymptotics):
+
+#+begin_src emacs-lisp
+(defvar fce-demo--forest nil
+  "Union-find forest: alist of (NODE . PARENT), PARENT nil at a root.")
+
+(defun fce-demo-find (node)
+  "NODE -> its root, by walking PARENT pointers to a nil."
+  (let ((parent (cdr (assq node fce-demo--forest))))
+    (if parent (fce-demo-find parent) node)))
+
+(defun fce-demo-union (a b)
+  "A, B -> updated FCE-DEMO--FOREST, with B's root re-parented under A's."
+  (let ((root-a (fce-demo-find a))
+        (root-b (fce-demo-find b)))
+    (unless (eq root-a root-b)
+      (setf (alist-get root-b fce-demo--forest) root-a)))
+  fce-demo--forest)
+#+end_src
+
+The extension: a forest is "an alist of symbols to symbols-or-nil", so
+that's the shape guard. Rendering is just walking the alist into ~dot~
+syntax and shelling out to Graphviz; ~image-mode~'s ~create-image~
+displays the result. No new elisp dependency ---~dot~ is the one
+external binary required, the same way the diagrams atop this very
+README shell out to ~latex~.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension (&any _head) (&rest _)
+  :named fce-demo--forest-visualizer
+  (when (and (consp fancy-C-x-C-e-value)
+             (cl-every #'consp fancy-C-x-C-e-value)
+             (cl-every #'symbolp (mapcar #'car fancy-C-x-C-e-value)))
+    (let* ((dot (with-temp-buffer
+                  (insert "digraph forest {\n")
+                  (dolist (edge fancy-C-x-C-e-value)
+                    (if (cdr edge)
+                        (insert (format "  %s -> %s;\n" (cdr edge) (car edge)))
+                      (insert (format "  %s;\n" (car edge)))))
+                  (insert "}\n")
+                  (buffer-string)))
+           (png (make-temp-file "fce-forest" nil ".png")))
+      (with-temp-buffer
+        (insert dot)
+        (call-process-region (point-min) (point-max) "dot" nil nil nil "-Tpng" "-o" png))
+      (with-current-buffer (get-buffer-create "*union-find forest*")
+        (erase-buffer)
+        (insert-image (create-image png))
+        (goto-char (point-min))
+        (display-buffer (current-buffer))))))
+#+end_src
+
+*Try it* ---define two singleton nodes, then eval the union below:
+
+#+begin_src emacs-lisp
+(push '(alice . nil) fce-demo--forest)
+(push '(bob . nil) fce-demo--forest)
+
+(fce-demo-union 'alice 'bob)   ; C-x C-e here → *union-find forest* pops
+                               ; up showing bob -> alice
+#+end_src
+
+Keep evaluating further ~fce-demo-union~ calls on new nodes and the
+buffer redraws each time ---the forest's shape, live, one eval at a
+time.
+
+Requires ~dot~ (Graphviz) on ~$PATH~. Swap the shape guard for any
+other value ---a queue, a binary tree, a set of intervals--- and the
+same hook turns ~C-x C-e~ into a picture of /that/ structure instead.
+
+For the same eval-and-see-feedback idea outside Elisp, see
+[[https://github.com/eval-in-repl/repl-driven-development.el][repl-driven-development.el]],
+which drives a language's REPL (Python, Ruby, Clojure, JS, …) the same
+way ~C-x C-e~ drives the Elisp reader.
+
+*** ~load-file~ ---confirm the file path that was loaded
+
+A one-liner that echoes the resolved path ---useful when ~path~ is a
+variable or a ~expand-file-name~ expression and you want to be sure
+exactly which file Emacs just read.
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension load-file (path)
+  (message "Loaded: %s" (eval path)))
+#+end_src
+
+*** ~load~ ---force the ~.el~ source, never the stale ~.elc~
+
+~load~ searches ~load-path~ and tries suffixes in this order
+(from ~(get-load-suffixes)~): ~.so~, ~.dylib~, ~.elc~, ~.el~.
+So ~(load "my-lib")~ silently grabs ~my-lib.elc~ if it exists ---during
+fast-and-loose development that stale bytecode is exactly what you
+/don't/ want.  ~load~ itself always reloads unconditionally (unlike
+~require~, which skips when the feature is already in ~features~), so
+the only fix needed is forcing the ~.el~ file.
+
+The trick is ~locate-library~ with an explicit ~.el~ suffix and
+~NOSUFFIX t~, so the resolver never adds extra suffixes on top:
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension load (file)
+  (let* ((bare   (eval file))
+         (source (locate-library (concat bare ".el") t)))
+    (if source
+        (progn (load source nil nil t) ;; first nil = keep errors visible; second nil = print normal load messages; t = treat source as a literal path so Emacs won't re-append .elc
+               (message "Reloaded .el: %s" source))
+      (message "No .el found for: %s" bare))))
+#+end_src
+
+*** ~require~ ---force-reload the ~.el~ even when already in ~features~
+
+~require~ is the one that actually skips: if the feature symbol is
+already in ~features~, ~require~ returns immediately and loads nothing.
+Combine the ~features~ eviction with the same ~.el~-forcing technique:
+
+#+begin_src emacs-lisp
+(define-C-x-C-e-extension require (feature &rest _)
+  (let* ((name   (symbol-name (eval feature)))
+         (source (locate-library (concat name ".el") t)))
+    (if source
+        (progn
+          (setq features (delq (eval feature) features))
+          (load source nil nil t) ;; first nil = keep errors visible; second nil = print normal load messages; t = treat source as a literal path so Emacs won't re-append .elc
+          (message "Force-reloaded .el: %s" source))
+      (message "No .el found for: %s" name))))
+#+end_src
+
+~(setq features (delq …))~ evicts the symbol so ~load~ (called inside
+~require~ normally) doesn't short-circuit ---here we bypass ~require~
+entirely and call ~load~ directly, so the eviction is just housekeeping
+to keep ~features~ consistent after the reload.
+
+* Migration Guide
+
+** From ~init.org~ (defvar advice)
+
+Remove the ~my/eval-last-sexp--defvar-acts-like-setq~ defun, its
+~advice-add~, and surrounding comments.  Replace with:
+
+#+begin_src emacs-lisp
+;; fancy-C-x-C-e ships a built-in defvar extension: C-x C-e on a
+;; defvar also resets its value so re-eval acts like setq.
+(require 'fancy-C-x-C-e)
+#+end_src
+
+** From ~~/snap/snap.el~
+
+1. Remove ~snap--registry~, ~snap--eval-last-sexp~, and its ~advice-add~.
+2. Add ~(require 'fancy-C-x-C-e)~ near the top.
+3. In ~snap-define-fixture~, replace ~(puthash ',name t snap--registry)~
+   with a ~fancy-C-x-C-e-register~ call (see Usage Examples above).
+4. Similarly update ~snap-define-relation~.
+5. In ~snap-tests.el~, replace any ~snap--registry~ membership check
+   with ~(fancy-C-x-C-e-registered-p 'the-macro-name)~.
+
+** From ~~/actionable-query/actionable-query.el~
+
+1. Remove ~aq-defview-open-on-define~ defvar.
+2. Remove ~aq--eval-last-sexp~ and its ~advice-add~.
+3. Remove the macro-time ~(when (pcase aq-defview-open-on-define …) …)~
+   tail inside ~actionable-query-defview~.
+4. Add ~(require 'fancy-C-x-C-e)~ near the top.
+5. After the macro definition, add the ~define-C-x-C-e-extension~
+   registration shown in Usage Examples above.
+
+* Design Notes
+
+** Why not ~:after~ advice directly?
+
+Each package adding its own ~:after~ advice creates an unbounded pile of
+independent advice entries, with no way to query "which forms have
+registered behaviour" or remove one by name.  A central registry gives
+us ~fancy-C-x-C-e-registered-p~, named extensions, and a single entry
+in the advice chain.
+
+** Why ~:around~ rather than ~:after~?
+
+We need to peek at the sexp *before* eval (since point may move after
+eval completes in some modes) and then fire after.  ~:after~ advice
+doesn't let us run code before the advisee.
+
+** Why does eval always run first?
+
+The extension is strictly additive ---it never replaces the normal eval.
+This means extensions compose safely: a future package registering
+another extension for the same form-head (via ~fancy-C-x-C-e-register~
+replacing the prior entry) still always evaluates the form normally.
+
+** Why does the extension fire even when eval errors?
+
+An error in the evaluated form shouldn't suppress the extension, because
+the whole point of many extensions is to give quick feedback about
+what you're editing.  If the form is malformed, the extension might still
+provide useful diagnostics.  The error re-signals normally after the
+extension completes, so error reporting is unaffected.
+
+** The ~load-file-name~ guard
+
+~load-file-name~ is non-nil whenever Emacs is inside ~load~, ~require~,
+or ~org-babel-load-file~.  It is ~nil~ during interactive ~eval-last-sexp~.
+This is the canonical test for "am I being called interactively?" that
+works across all startup mechanisms without any user-visible variable.
+
+* Running the Tests
+
+#+begin_src sh
+emacs --batch \
+  -l ~/fancy-C-x-C-e/fancy-C-x-C-e.el \
+  -l ~/fancy-C-x-C-e/fancy-C-x-C-e-tests.el \
+  -f ert-run-tests-batch-and-exit
+#+end_src
+
+All 54 tests should pass.

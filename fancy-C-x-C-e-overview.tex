@@ -1,0 +1,47 @@
+
+\documentclass[varwidth,crop]{standalone}
+
+\usepackage{smartdiagram}
+\usepackage{graphicx}
+
+\usepackage{smartdiagram}
+
+
+\begin{document}
+
+
+
+\vspace{1.5em}
+\centering{One macro, \texttt{define-C-x-C-e-extension},\\upgrades \texttt{C-x C-e} for every form you care about.}
+\vspace{1em}
+\smartdiagramset{
+  planet color=black!75,
+  planet size=3.5cm,
+  planet font=\normalfont\bfseries\normalsize,
+  satellite size=3.6cm,
+  satellite font=\normalfont\small,
+  satellite text width=3.5cm,
+  distance planet-satellite=5.7cm,
+  connection color=gray!60,
+  connection line width=0.06cm,
+  text color=black,
+  font=\small\sffamily
+}
+\newcommand{\new}[1]{{\large \texttt{\mbox{#1}}}}
+\newcommand{\replaces}{\\[1em]\textcolor{black!80}{replaces}\vspace{0em}}
+\newcommand{\andAlso}{\\\textcolor{black!80}{and}\vspace{-1em}}
+\newcommand{\old}[1]{\\[1em]\textcolor{black!70}{\texttt{\mbox{#1}}}}
+\resizebox{1.0\textwidth}{!}{%
+\smartdiagram[constellation diagram]{%
+  {\color{white}\mbox{\LARGE\texttt{fancy-C-x-C-e}}\\[0.6em]\mbox{\large C-x C-e, upgraded}},
+  \new{inline overlay} \replaces \old{eros}\andAlso{}\old{eval-sexp-fu},
+  \new{defvar = setq} \replaces \old{kill \& restart}\andAlso{}\old{rsw-elisp},
+  \new{C-u → macrostep} \replaces \old{M-: macroexpand-1},
+  \new{'foo → value} \replaces \old{M-: symbol-value},
+  \new{one declaration} \replaces \old{ad-hoc :around}\andAlso{}\old{per-package},
+  \new{(\&any head)} \replaces \old{impossible before},
+  \new{auto load-guard} \replaces \old{manual}\andAlso{}\old{load-file-name}
+}} % end \resizebox + \smartdiagram
+
+
+\end{document}
