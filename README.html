@@ -1,0 +1,1240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<!-- 2026-05-29 Fri 06:21 -->
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>fancy-C-x-C-e — Unified Interactive-Eval Dispatch</title>
+<meta name="author" content="Musa Al-hassy" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+</head>
+<body>
+<div id="content" class="content">
+<h1 class="title">fancy-C-x-C-e — Unified Interactive-Eval Dispatch</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgd48acde">1. What problem does this solve?</a></li>
+<li><a href="#org9f17cfe">2. The Pattern</a></li>
+<li><a href="#org913bf52">3. Installation</a></li>
+<li><a href="#orgad89fd7">4. API</a>
+<ul>
+<li><a href="#orga67a1a6">4.1. <code>define-C-x-C-e-extension</code> (macro)</a></li>
+<li><a href="#org08746c6">4.2. <code>undefine-C-x-C-e-extension</code> (macro)</a></li>
+<li><a href="#orgf2f3cc4">4.3. <code>undefine-all-C-x-C-e-extensions-for</code> (macro)</a></li>
+<li><a href="#org4144483">4.4. <code>fancy-C-x-C-e-register</code> (function)</a></li>
+<li><a href="#orgee351ee">4.5. <code>fancy-C-x-C-e-unregister</code> (function)</a></li>
+<li><a href="#org92e10ad">4.6. <code>fancy-C-x-C-e-registered-p</code> (function)</a></li>
+</ul>
+</li>
+<li><a href="#orgaed6e48">5. Built-in Extensions</a>
+<ul>
+<li><a href="#org82334fc">5.1. <code>defvar</code> — re-eval acts like <code>setq</code></a></li>
+<li><a href="#orge075883">5.2. <code>quote</code> — peek a symbol's value</a></li>
+</ul>
+</li>
+<li><a href="#orge05a957">6. Usage Examples</a>
+<ul>
+<li><a href="#org1393b5c">6.1. <code>quote</code> — eval a quoted symbol to its value</a></li>
+<li><a href="#org8b20c0e">6.2. snap: auto-run a test after defining it</a></li>
+<li><a href="#org32d47cd">6.3. actionable-query: open the view buffer after defining it</a></li>
+<li><a href="#org453dc11">6.4. More Common Patterns</a></li>
+</ul>
+</li>
+<li><a href="#orgd740e0d">7. Migration Guide</a>
+<ul>
+<li><a href="#orgf1d0b33">7.1. From <code>init.org</code> (defvar advice)</a></li>
+<li><a href="#orgb921236">7.2. From <code>~/snap/snap.el</code></a></li>
+<li><a href="#org0264ada">7.3. From <code>~/actionable-query/actionable-query.el</code></a></li>
+</ul>
+</li>
+<li><a href="#org8756199">8. Design Notes</a>
+<ul>
+<li><a href="#org7ae3826">8.1. Why not <code>:after</code> advice directly?</a></li>
+<li><a href="#org41dd745">8.2. Why <code>:around</code> rather than <code>:after</code>?</a></li>
+<li><a href="#orgb25c8f1">8.3. Why does eval always run first?</a></li>
+<li><a href="#orgef37e6f">8.4. Why does the extension fire even when eval errors?</a></li>
+<li><a href="#orgc35cb35">8.5. The <code>load-file-name</code> guard</a></li>
+</ul>
+</li>
+<li><a href="#org60ced74">9. Running the Tests</a></li>
+</ul>
+</div>
+</div>
+<div class="org-src-container">
+<pre class="src src-latex-as-png"><code><span style="color: #98971a; font-weight: bold;">\usepackage</span>{<span style="color: #7c6f64; font-weight: bold;">smartdiagram</span>}
+<span style="color: #98971a; font-weight: bold;">\usepackage</span>{<span style="color: #7c6f64; font-weight: bold;">graphicx</span>}
+<span style="color: #a89984;">% </span><span style="color: #a89984;">in
+</span><span style="color: #98971a; font-weight: bold;">\vspace</span>{1.5em}
+<span style="color: #98971a; font-weight: bold;">\centering</span>{One macro, <span style="color: #98971a; font-weight: bold;">\texttt</span>{define-C-x-C-e-extension},<span style="color: #af3a03; font-weight: bold;">\\</span>upgrades <span style="color: #98971a; font-weight: bold;">\texttt</span>{C-x C-e} for every form you care about.}
+<span style="color: #98971a; font-weight: bold;">\vspace</span>{1em}
+<span style="color: #98971a; font-weight: bold;">\smartdiagramset</span>{
+  planet color=black!75,
+  planet size=3.5cm,
+  planet font=<span style="color: #98971a; font-weight: bold;">\normalfont\bfseries</span><span style="color: #98971a; font-weight: bold;">\normalsize</span><span style="font-weight: bold;">,
+  satellite size=3.6cm,
+  satellite font=</span><span style="color: #98971a; font-weight: bold;">\normalfont\small</span><span style="font-weight: bold;">,
+  satellite text width=3.5cm,
+  distance planet-satellite=5.7cm,
+  connection color=gray!60,
+  connection line width=0.06cm,
+  text color=black,
+  font=</span><span style="color: #98971a; font-weight: bold;">\small\sffamily</span><span style="font-weight: bold;">
+</span>}
+<span style="color: #98971a; font-weight: bold;">\newcommand</span>{<span style="color: #076678;">\new</span>}[1]{{<span style="color: #98971a; font-weight: bold;">\large</span> <span style="color: #98971a; font-weight: bold;">\texttt</span>{<span style="color: #98971a; font-weight: bold;">\mbox</span>{#1}}}}
+<span style="color: #98971a; font-weight: bold;">\newcommand</span>{<span style="color: #076678;">\replaces</span>}{<span style="color: #af3a03; font-weight: bold;">\\</span>[1em]<span style="color: #98971a; font-weight: bold;">\textcolor</span>{black!80}{replaces}<span style="color: #98971a; font-weight: bold;">\vspace</span>{0em}}
+<span style="color: #98971a; font-weight: bold;">\newcommand</span>{<span style="color: #076678;">\andAlso</span>}{<span style="color: #af3a03; font-weight: bold;">\\</span><span style="color: #98971a; font-weight: bold;">\textcolor</span>{black!80}{and}<span style="color: #98971a; font-weight: bold;">\vspace</span>{-1em}}
+<span style="color: #98971a; font-weight: bold;">\newcommand</span>{<span style="color: #076678;">\old</span>}[1]{<span style="color: #af3a03; font-weight: bold;">\\</span>[1em]<span style="color: #98971a; font-weight: bold;">\textcolor</span>{black!70}{<span style="color: #98971a; font-weight: bold;">\texttt</span>{<span style="color: #98971a; font-weight: bold;">\mbox</span>{#1}}}}
+<span style="color: #98971a; font-weight: bold;">\resizebox</span>{1.0<span style="color: #98971a; font-weight: bold;">\textwidth</span>}{!}{<span style="color: #a89984;">%
+</span><span style="color: #98971a; font-weight: bold;">\smartdiagram</span>[constellation diagram]{<span style="color: #a89984;">%
+</span>  {<span style="color: #98971a; font-weight: bold;">\color</span>{white}<span style="color: #98971a; font-weight: bold;">\mbox</span>{<span style="color: #98971a; font-weight: bold;">\LARGE\texttt</span>{fancy-C-x-C-e}}<span style="color: #af3a03; font-weight: bold;">\\</span>[0.6em]<span style="color: #98971a; font-weight: bold;">\mbox</span>{<span style="color: #98971a; font-weight: bold;">\large</span> C-x C-e, upgraded}},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{inline overlay} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{eros}<span style="color: #98971a; font-weight: bold;">\andAlso</span>{}<span style="color: #98971a; font-weight: bold;">\old</span>{eval-sexp-fu},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{defvar = setq} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{kill <span style="color: #98971a; font-weight: bold;">\&amp;</span> restart}<span style="color: #98971a; font-weight: bold;">\andAlso</span>{}<span style="color: #98971a; font-weight: bold;">\old</span>{rsw-elisp},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{C-u &#8594; macrostep} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{M-: macroexpand-1},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{'foo &#8594; value} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{M-: symbol-value},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{one declaration} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{ad-hoc :around}<span style="color: #98971a; font-weight: bold;">\andAlso</span>{}<span style="color: #98971a; font-weight: bold;">\old</span>{per-package},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{(<span style="color: #98971a; font-weight: bold;">\&amp;</span>any head)} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{impossible before},
+  <span style="color: #98971a; font-weight: bold;">\new</span>{auto load-guard} <span style="color: #98971a; font-weight: bold;">\replaces</span> <span style="color: #98971a; font-weight: bold;">\old</span>{manual}<span style="color: #98971a; font-weight: bold;">\andAlso</span>{}<span style="color: #98971a; font-weight: bold;">\old</span>{load-file-name}
+}} <span style="color: #a89984;">% end \resizebox + \smartdiagram</span>
+</code></pre>
+</div>
+
+
+<div id="orgb631d05" class="figure">
+<p><img src="fancy-C-x-C-e-overview.png" alt="fancy-C-x-C-e-overview.png" />
+</p>
+</div>
+<div id="outline-container-orgd48acde" class="outline-2">
+<h2 id="orgd48acde"><span class="section-number-2">1.</span> What problem does this solve?</h2>
+<div class="outline-text-2" id="text-1">
+<p>
+Evaluating a form with <code>C-x C-e</code> (<code>eval-last-sexp</code>) often warrants
+extra behaviour <b>beyond</b> the raw evaluation &mdash;but only when you're
+working interactively, not when Emacs is loading a file at startup.
+</p>
+
+<p>
+Three places in my config independently implemented the same pattern:
+</p>
+
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides">
+
+
+<colgroup>
+<col  class="org-left" />
+
+<col  class="org-left" />
+
+<col  class="org-left" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Location</th>
+<th scope="col" class="org-left">Form head</th>
+<th scope="col" class="org-left">Extra behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><code>init.org</code></td>
+<td class="org-left"><code>defvar</code></td>
+<td class="org-left">Also <code>setq</code> the value; <code>C-u</code> peeks it</td>
+</tr>
+
+<tr>
+<td class="org-left"><code>~/snap</code></td>
+<td class="org-left">each snap test macro</td>
+<td class="org-left">Auto-run the generated ERT test</td>
+</tr>
+
+<tr>
+<td class="org-left"><code>~/actionable-query</code></td>
+<td class="org-left"><code>actionable-query-defview</code></td>
+<td class="org-left">Open the view buffer</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+All three share the same structure:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #076678;">advice-add</span> <span style="color: #98971a; font-weight: bold;">#'</span><span style="color: #076678;">eval-last-sexp</span> <span style="color: #7c6f64; font-weight: bold;">:around</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">lambda</span> <span style="color: #076678;">(</span>orig-fn <span style="color: #b57614;">&amp;rest</span> args<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">apply</span> orig-fn args<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">null</span> <span style="color: #076678;">load-file-name</span><span style="color: #8f3f71;">)</span>   <span style="color: #a89984;">; </span><span style="color: #a89984;">&#8592; only during interactive eval
+</span>      ...<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+This package extracts that skeleton into a single, ergonomic API so any
+package can register such behaviour in one readable declaration.
+</p>
+</div>
+</div>
+<div id="outline-container-org9f17cfe" class="outline-2">
+<h2 id="org9f17cfe"><span class="section-number-2">2.</span> The Pattern</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+Extensions hook into <code>eval-last-sexp</code> via a shared <code>:around</code> advice.
+Before calling the underlying <code>eval-last-sexp</code>, the advice peeks at the
+sexp before point.  After the eval completes (even if it errors),
+if the sexp's head has a registered extension <b>and</b> <code>load-file-name</code>
+is <code>nil</code> (i.e., we're in an interactive session, not loading a file),
+the extension body runs.
+</p>
+
+<p>
+Key properties:
+</p>
+
+<ul class="org-ul">
+<li><b><b>Eval always runs first</b></b> &mdash;the extension is an <i>after</i> hook,
+not a replacement.</li>
+<li><b><b>Suppressed during file load</b></b> ---<code>load</code>, <code>require</code>, and
+<code>org-babel-load-file</code> all bind <code>load-file-name</code>, so extensions are
+no-ops during startup.</li>
+<li><b><b><code>current-prefix-arg</code> is available</b></b> inside the body for <code>C-u</code>
+branching, naturally, since the command loop sets it before
+<code>eval-last-sexp</code> is ever called.</li>
+<li><b><b><code>fancy-C-x-C-e-value</code> is available</b></b> inside the body as the return
+value of <code>eval-last-sexp</code> ---<code>nil</code> when eval signalled an error.
+Exactly analogous to <code>current-prefix-arg</code>: a free variable the
+dispatch binds before calling the extension.</li>
+<li><b><b>Eval errors don't suppress the extension</b></b> &mdash;if the evaluated
+form signals an error, the extension still fires, then the error
+re-propagates normally.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org913bf52" class="outline-2">
+<h2 id="org913bf52"><span class="section-number-2">3.</span> Installation</h2>
+<div class="outline-text-2" id="text-3">
+<p>
+Clone the repo and <code>require</code> it:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #076678;">add-to-list</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678;">load-path</span> <span style="color: #689d6a;">"~/fancy-C-x-C-e"</span><span style="color: #689d6a;">)</span>
+<span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">require</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">fancy-C-x-C-e</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+Or via <code>use-package</code> with a local path.  The package depends only on
+<code>cl-lib</code> (built into Emacs ≥ 27.1) and Emacs ≥ 27.1 itself.
+</p>
+</div>
+</div>
+<div id="outline-container-orgad89fd7" class="outline-2">
+<h2 id="orgad89fd7"><span class="section-number-2">4.</span> API</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-orga67a1a6" class="outline-3">
+<h3 id="orga67a1a6"><span class="section-number-3">4.1.</span> <code>define-C-x-C-e-extension</code> (macro)</h3>
+<div class="outline-text-3" id="text-4-1">
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> FORM-HEAD <span style="color: #b57614;">(</span>ARG1 ARG2 &#8230;<span style="color: #b57614;">)</span> BODY&#8230;<span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+The high-level entry point.  FORM-HEAD is the symbol at the car of the
+sexp to intercept.  ARG-LIST destructures the <b>arguments</b> (the <code>cdr</code>)
+of the form:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #a89984;">;; </span><span style="color: #a89984;">For (defvar NAME VALUE DOCSTRING):
+</span><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">defvar</span> <span style="color: #b57614;">(</span>name value _docs<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> value
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> <span style="color: #076678;">current-prefix-arg</span>
+        <span style="color: #8f3f71;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s &#8594; %s"</span> name <span style="color: #98971a;">(</span><span style="color: #076678;">symbol-value</span> name<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #076678;">set</span> name <span style="color: #98971a;">(</span><span style="color: #076678;">eval</span> value<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+ARG-LIST may be shorter than the actual form &mdash;trailing positions
+receive <code>nil</code>.  Prefix symbols with <code>_</code> to suppress
+<code>unused-variable</code> warnings.
+</p>
+
+<p>
+Two free variables are available throughout the body:
+</p>
+<ul class="org-ul">
+<li><code>current-prefix-arg</code> &mdash; non-nil when <code>C-u</code> was pressed.</li>
+<li><code>fancy-C-x-C-e-value</code> &mdash; the return value of <code>eval-last-sexp</code>
+(<code>nil</code> on error).</li>
+</ul>
+
+<p>
+Both follow the same pattern as <code>current-prefix-arg</code> in ordinary
+Emacs commands: bound by the runtime, readable without any
+declaration.
+</p>
+
+<p>
+An optional <i>:named NAME</i> clause (immediately after the docstring, if
+present) records a name for the extension so it can be removed without
+knowing FORM-HEAD:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> my-macro <span style="color: #b57614;">(</span>a b<span style="color: #b57614;">)</span>
+  <span style="color: #689d6a;">"Optional docstring."</span>
+  <span style="color: #7c6f64; font-weight: bold;">:named</span> my-pkg--my-macro-ext
+  <span style="color: #b57614;">(</span>do-something a b<span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+
+<span style="color: #a89984;">;; </span><span style="color: #a89984;">Later:
+</span><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">undefine-C-x-C-e-extension</span> my-pkg--my-macro-ext<span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+Calling <code>define-C-x-C-e-extension</code> again for the same FORM-HEAD
+replaces the prior registration.
+</p>
+</div>
+</div>
+<div id="outline-container-org08746c6" class="outline-3">
+<h3 id="org08746c6"><span class="section-number-3">4.2.</span> <code>undefine-C-x-C-e-extension</code> (macro)</h3>
+<div class="outline-text-3" id="text-4-2">
+<div class="org-src-container">
+<pre class="src src-nil"><code>(undefine-C-x-C-e-extension NAME)
+</code></pre>
+</div>
+
+<p>
+Removes the extension registered with <code>:named NAME</code>.  A no-op if NAME
+was never registered.
+</p>
+</div>
+</div>
+<div id="outline-container-orgf2f3cc4" class="outline-3">
+<h3 id="orgf2f3cc4"><span class="section-number-3">4.3.</span> <code>undefine-all-C-x-C-e-extensions-for</code> (macro)</h3>
+<div class="outline-text-3" id="text-4-3">
+<div class="org-src-container">
+<pre class="src src-nil"><code>(undefine-all-C-x-C-e-extensions-for FORM-HEAD)
+</code></pre>
+</div>
+
+<p>
+Removes the registry entry for FORM-HEAD <b>and</b> sweeps every <code>:named</code>
+alias that points to it.  A no-op if FORM-HEAD was never registered.
+</p>
+
+<p>
+<code>define-C-x-C-e-extension</code> replaces the prior body when called again
+for the same FORM-HEAD, so in the common one-extension-per-head case
+<code>undefine-C-x-C-e-extension</code> suffices.  This utility is for the
+situation where you have accumulated several named registrations against
+the same head &mdash;during iterative development, for instance&mdash; and want
+one call to wipe the slate clean:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #a89984;">;; </span><span style="color: #a89984;">Registered fce--snap-ext-v1 &#8230; fce--snap-ext-v3 against snap-test
+</span><span style="color: #a89984;">;; </span><span style="color: #a89984;">over the course of an afternoon's hacking.  One call clears all of it.
+</span><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">undefine-all-C-x-C-e-extensions-for</span> snap-test<span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org4144483" class="outline-3">
+<h3 id="org4144483"><span class="section-number-3">4.4.</span> <code>fancy-C-x-C-e-register</code> (function)</h3>
+<div class="outline-text-3" id="text-4-4">
+<div class="org-src-container">
+<pre class="src src-nil"><code>(fancy-C-x-C-e-register FORM-HEAD BODY-FN)
+</code></pre>
+</div>
+
+<p>
+Low-level API.  BODY-FN is a 1-argument function called with the <b>full
+sexp</b> (head + args) after eval.  Use this when BODY needs
+<code>macroexpand-1</code> or the entire form:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #076678;">fancy-C-x-C-e-register</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">my-test-macro</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">lambda</span> <span style="color: #076678;">(</span>form<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">let</span> <span style="color: #8f3f71;">(</span><span style="color: #98971a;">(</span>expanded <span style="color: #b57614;">(</span><span style="color: #076678;">macroexpand-1</span> form<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #98971a;">(</span><span style="color: #98971a; font-weight: bold;">and</span> <span style="color: #b57614;">(</span><span style="color: #076678;">consp</span> expanded<span style="color: #b57614;">)</span>
+                 <span style="color: #b57614;">(</span><span style="color: #076678;">eq</span> <span style="color: #076678;">(</span><span style="color: #076678;">car</span> expanded<span style="color: #076678;">)</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678;">ert-deftest</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span>
+        <span style="color: #98971a;">(</span><span style="color: #076678;">ert</span> <span style="color: #b57614;">(</span><span style="color: #076678;">cadr</span> expanded<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgee351ee" class="outline-3">
+<h3 id="orgee351ee"><span class="section-number-3">4.5.</span> <code>fancy-C-x-C-e-unregister</code> (function)</h3>
+<div class="outline-text-3" id="text-4-5">
+<div class="org-src-container">
+<pre class="src src-nil"><code>(fancy-C-x-C-e-unregister FORM-HEAD)
+</code></pre>
+</div>
+
+<p>
+Removes the extension for FORM-HEAD.  A no-op if FORM-HEAD was not
+registered.
+</p>
+</div>
+</div>
+<div id="outline-container-org92e10ad" class="outline-3">
+<h3 id="org92e10ad"><span class="section-number-3">4.6.</span> <code>fancy-C-x-C-e-registered-p</code> (function)</h3>
+<div class="outline-text-3" id="text-4-6">
+<div class="org-src-container">
+<pre class="src src-nil"><code>(fancy-C-x-C-e-registered-p FORM-HEAD)   ; → t or nil
+</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orgaed6e48" class="outline-2">
+<h2 id="orgaed6e48"><span class="section-number-2">5.</span> Built-in Extensions</h2>
+<div class="outline-text-2" id="text-5">
+</div>
+<div id="outline-container-org82334fc" class="outline-3">
+<h3 id="org82334fc"><span class="section-number-3">5.1.</span> <code>defvar</code> — re-eval acts like <code>setq</code></h3>
+<div class="outline-text-3" id="text-5-1">
+<p>
+Shipped with the package as the canonical exemplar.  Inspired by
+<a href="https://github.com/rockwotj/rsw-elisp">rsw-elisp</a>'s feature of the same name.
+</p>
+
+<ul class="org-ul">
+<li>Plain <code>C-x C-e</code> on <code>(defvar VAR VALUE)</code> → resets VAR to VALUE
+immediately, even if VAR is already bound.  No more kill-and-restart
+just to see a new default take effect.</li>
+<li><code>C-u C-x C-e</code> → messages VAR's <b>current</b> value (read-only peek).</li>
+<li>Bare <code>(defvar VAR)</code> with no value → no-op.</li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">defvar</span> <span style="color: #b57614;">(</span>name value _docs<span style="color: #b57614;">)</span>
+  <span style="color: #7c6f64; font-weight: bold;">:named</span> fancy-C-x-C-e--defvar
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> value
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> <span style="color: #076678;">current-prefix-arg</span>
+        <span style="color: #8f3f71;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s &#8594; %s"</span> name <span style="color: #98971a;">(</span><span style="color: #076678;">symbol-value</span> name<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #076678;">set</span> name <span style="color: #98971a;">(</span><span style="color: #076678;">eval</span> value<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orge075883" class="outline-3">
+<h3 id="orge075883"><span class="section-number-3">5.2.</span> <code>quote</code> — peek a symbol's value</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+<code>eval-last-sexp</code> on <code>'foo</code> returns the symbol <code>foo</code> itself &mdash;not very
+useful.  This built-in extension makes <code>C-x C-e</code> after <code>'fill-column</code>
+message <code>fill-column → 72</code> instead.
+</p>
+
+<ul class="org-ul">
+<li>Only fires when the quoted form is a plain symbol (not a list or
+number).  <code>'(a b c)</code> and <code>'42</code> pass through unchanged.</li>
+<li>Uses <code>symbol-value</code> (not <code>eval</code>) deliberately: <code>eval</code> would recurse
+into special-form heads such as <code>quote</code> itself, whereas <code>symbol-value</code>
+safely retrieves the variable binding without further evaluation.</li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">quote</span> <span style="color: #b57614;">(</span>body<span style="color: #b57614;">)</span>
+  <span style="color: #7c6f64; font-weight: bold;">:named</span> fancy-C-x-C-e--quote
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #076678;">(</span><span style="color: #076678;">symbolp</span> body<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s &#8594; %s"</span> body <span style="color: #8f3f71;">(</span><span style="color: #076678;">symbol-value</span> body<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orge05a957" class="outline-2">
+<h2 id="orge05a957"><span class="section-number-2">6.</span> Usage Examples</h2>
+<div class="outline-text-2" id="text-6">
+</div>
+<div id="outline-container-org1393b5c" class="outline-3">
+<h3 id="org1393b5c"><span class="section-number-3">6.1.</span> <code>quote</code> — eval a quoted symbol to its value</h3>
+<div class="outline-text-3" id="text-6-1">
+<p>
+A one-liner that replaces the slightly awkward default behaviour of
+<code>eval-last-sexp</code> on quoted sexps (which returns the symbol itself):
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">quote</span> <span style="color: #b57614;">(</span>body<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #076678;">(</span><span style="color: #076678;">symbolp</span> body<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s &#8594; %s"</span> body <span style="color: #8f3f71;">(</span><span style="color: #076678;">eval</span> body<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+<code>C-x C-e</code> after <code>'my-var</code> now messages the current value of <code>my-var</code>.
+</p>
+</div>
+</div>
+<div id="outline-container-org8b20c0e" class="outline-3">
+<h3 id="org8b20c0e"><span class="section-number-3">6.2.</span> snap: auto-run a test after defining it</h3>
+<div class="outline-text-3" id="text-6-2">
+<p>
+Uses <code>fancy-C-x-C-e-register</code> (low-level) because it needs
+<code>macroexpand-1</code> on the full form:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #076678;">fancy-C-x-C-e-register</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678;">snap-define-fixture</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">lambda</span> <span style="color: #076678;">(</span>form<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">let</span> <span style="color: #8f3f71;">(</span><span style="color: #98971a;">(</span>expanded <span style="color: #b57614;">(</span><span style="color: #076678;">macroexpand-1</span> form<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #98971a;">(</span><span style="color: #98971a; font-weight: bold;">and</span> <span style="color: #b57614;">(</span><span style="color: #076678;">consp</span> expanded<span style="color: #b57614;">)</span>
+                 <span style="color: #b57614;">(</span><span style="color: #076678;">eq</span> <span style="color: #076678;">(</span><span style="color: #076678;">car</span> expanded<span style="color: #076678;">)</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678;">ert-deftest</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span>
+        <span style="color: #98971a;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"Running: %s"</span> <span style="color: #b57614;">(</span><span style="color: #076678;">cadr</span> expanded<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span>
+        <span style="color: #98971a;">(</span><span style="color: #076678;">ert</span> <span style="color: #b57614;">(</span><span style="color: #076678;">cadr</span> expanded<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+<code>C-u C-x C-e</code> on a <code>snap-define-relation</code> form updates the snapshot
+instead of running:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #076678;">fancy-C-x-C-e-register</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678;">snap-define-relation</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">lambda</span> <span style="color: #076678;">(</span>form<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> <span style="color: #076678;">current-prefix-arg</span>
+        <span style="color: #8f3f71;">(</span><span style="color: #076678;">funcall</span> <span style="color: #98971a; font-weight: bold;">#'</span><span style="color: #076678; font-weight: bold;">snap--update-relation-snapshots</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">let</span> <span style="color: #98971a;">(</span><span style="color: #b57614;">(</span>expanded <span style="color: #076678;">(</span><span style="color: #076678;">macroexpand-1</span> form<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span>
+        <span style="color: #98971a;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">and</span> <span style="color: #076678;">(</span><span style="color: #076678;">consp</span> expanded<span style="color: #076678;">)</span>
+                   <span style="color: #076678;">(</span><span style="color: #076678;">eq</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">car</span> expanded<span style="color: #8f3f71;">)</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678;">ert-deftest</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span>
+          <span style="color: #b57614;">(</span><span style="color: #076678;">ert</span> <span style="color: #076678;">(</span><span style="color: #076678;">cadr</span> expanded<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org32d47cd" class="outline-3">
+<h3 id="org32d47cd"><span class="section-number-3">6.3.</span> actionable-query: open the view buffer after defining it</h3>
+<div class="outline-text-3" id="text-6-3">
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">actionable-query-defview</span> <span style="color: #b57614;">(</span>name <span style="color: #b57614;">&amp;rest</span> _kwargs<span style="color: #b57614;">)</span>
+  <span style="color: #689d6a;">"After C-x C-e on a defview form, open the view buffer."</span>
+  <span style="color: #7c6f64; font-weight: bold;">:named</span> aq--defview-ext
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #076678;">(</span><span style="color: #076678;">stringp</span> name<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">org-ql-view</span> name<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org453dc11" class="outline-3">
+<h3 id="org453dc11"><span class="section-number-3">6.4.</span> More Common Patterns</h3>
+<div class="outline-text-3" id="text-6-4">
+<p>
+The examples below are self-contained &mdash;each works with nothing
+beyond <code>(require 'fancy-C-x-C-e)</code>.  Drop whichever ones fit your
+workflow into your init file.
+</p>
+</div>
+<div id="outline-container-org973f3c6" class="outline-4">
+<h4 id="org973f3c6"><span class="section-number-4">6.4.1.</span> <code>defcustom</code> &mdash;re-eval acts like <code>setq</code> (same as <code>defvar</code>)</h4>
+<div class="outline-text-4" id="text-6-4-1">
+<p>
+<code>defcustom</code> has the same "already bound → skip" semantics as <code>defvar</code>,
+so re-evaluating it never updates a live session.  Fix it the same way:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">defcustom</span> <span style="color: #b57614;">(</span>name value<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> value
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> <span style="color: #076678;">current-prefix-arg</span>
+        <span style="color: #8f3f71;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s &#8594; %s"</span> name <span style="color: #98971a;">(</span><span style="color: #076678;">symbol-value</span> name<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #076678;">set</span> name <span style="color: #98971a;">(</span><span style="color: #076678;">eval</span> value<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+Plain <code>C-x C-e</code> resets the variable; <code>C-u C-x C-e</code> peeks the current value.
+</p>
+</div>
+</div>
+<div id="outline-container-org3ad690c" class="outline-4">
+<h4 id="org3ad690c"><span class="section-number-4">6.4.2.</span> <code>setq</code> &mdash;echo the value you just set</h4>
+<div class="outline-text-4" id="text-6-4-2">
+<p>
+After <code>C-x C-e</code> on a <code>setq</code>, the minibuffer shows what the variable
+is now holding.  Catches silent typos immediately.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">setq</span> <span style="color: #b57614;">(</span>name _value<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s &#8592; %s"</span> name <span style="color: #076678;">(</span><span style="color: #076678;">symbol-value</span> name<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgbc0626e" class="outline-4">
+<h4 id="orgbc0626e"><span class="section-number-4">6.4.3.</span> <code>defun</code> &mdash;copy the function name to the kill-ring</h4>
+<div class="outline-text-4" id="text-6-4-3">
+<p>
+After defining a function, its name lands in the kill-ring so you can
+<code>C-y</code> it straight into a <code>describe-function</code> call or a test invocation.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">defun</span> <span style="color: #b57614;">(</span>name<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">kill-new</span> <span style="color: #076678;">(</span><span style="color: #076678;">symbol-name</span> name<span style="color: #076678;">)</span><span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"Copied: %s"</span> name<span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org8361047" class="outline-4">
+<h4 id="org8361047"><span class="section-number-4">6.4.4.</span> <code>ert-deftest</code> &mdash;run the test immediately after defining it</h4>
+<div class="outline-text-4" id="text-6-4-4">
+<p>
+The tightest possible TDD loop: write the test, hit <code>C-x C-e</code>, see it
+pass (or fail) in the <code>*ert*</code> buffer without any extra keystrokes.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">ert-deftest</span> <span style="color: #b57614;">(</span>name<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">ert</span> <span style="color: #076678;">(</span><span style="color: #076678;">symbol-name</span> name<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+<code>C-u C-x C-e</code> still just evaluates and leaves the test un-run, so you
+can define-without-running when building a suite incrementally.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">ert-deftest</span> <span style="color: #b57614;">(</span>name<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">unless</span> <span style="color: #076678;">current-prefix-arg</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">ert</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">symbol-name</span> name<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org6b9c050" class="outline-4">
+<h4 id="org6b9c050"><span class="section-number-4">6.4.5.</span> <code>global-set-key</code> &mdash;confirm the key description</h4>
+<div class="outline-text-4" id="text-6-4-5">
+<p>
+Catches the classic typo in a <code>kbd</code> string: you see the actual key
+Emacs registered rather than blindly trusting the source.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">global-set-key</span> <span style="color: #b57614;">(</span>key _command<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"Bound: %s"</span> <span style="color: #076678;">(</span><span style="color: #076678;">key-description</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">eval</span> key<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org55be490" class="outline-4">
+<h4 id="org55be490"><span class="section-number-4">6.4.6.</span> <code>add-hook</code> &mdash;verify the hook length after adding</h4>
+<div class="outline-text-4" id="text-6-4-6">
+<p>
+After hooking in a function, the minibuffer reports how many entries
+the hook list now has &mdash;a quick guard against accidental double-adds.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">add-hook</span> <span style="color: #b57614;">(</span>hook _fn<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"%s: %d entr%s"</span>
+           hook
+           <span style="color: #076678;">(</span><span style="color: #076678;">length</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">symbol-value</span> hook<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+           <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">=</span> 1 <span style="color: #98971a;">(</span><span style="color: #076678;">length</span> <span style="color: #b57614;">(</span><span style="color: #076678;">symbol-value</span> hook<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span> <span style="color: #689d6a;">"y"</span> <span style="color: #689d6a;">"ies"</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgcd8d7b2" class="outline-4">
+<h4 id="orgcd8d7b2"><span class="section-number-4">6.4.7.</span> <code>use-package</code> &mdash;open the package help page after eval</h4>
+<div class="outline-text-4" id="text-6-4-7">
+<p>
+Re-evaluating a <code>use-package</code> block (e.g., after tweaking <code>:bind</code> or
+<code>:custom</code>) immediately opens the package's description buffer so you can
+confirm what you installed.  <code>C-u C-x C-e</code> evaluates silently.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">use-package</span> <span style="color: #b57614;">(</span>name<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">unless</span> <span style="color: #076678;">current-prefix-arg</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">describe-package</span> name<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgf2a10ce" class="outline-4">
+<h4 id="orgf2a10ce"><span class="section-number-4">6.4.8.</span> <code>defalias</code> &mdash;jump to the target function's definition</h4>
+<div class="outline-text-4" id="text-6-4-8">
+<p>
+After wiring up an alias you land directly on the aliased function's
+source, making it easy to confirm you pointed at the right symbol.
+<code>C-u C-x C-e</code> defines the alias without navigating away.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">defalias</span> <span style="color: #b57614;">(</span>_alias target<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">unless</span> <span style="color: #076678;">current-prefix-arg</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">find-function</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">eval</span> target<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgc8ec29c" class="outline-4">
+<h4 id="orgc8ec29c"><span class="section-number-4">6.4.9.</span> eros-lite &mdash;overlay the result of <code>eval-last-sexp</code></h4>
+<div class="outline-text-4" id="text-6-4-9">
+<p>
+<code>fancy-C-x-C-e-value</code> makes an eros-style result overlay trivially
+expressible.  Unlike the real <a href="https://github.com/xiongtx/eros">eros</a>, this requires no form-head
+registration &mdash;it fires for every evaluated expression by hooking on
+the sentinel symbol <code>t</code>&hellip; actually, overlays want <code>:filter-return</code>
+advice, not a form-head extension.  But the canonical use of
+<code>fancy-C-x-C-e-value</code> is any extension that wants to <b>display</b> the
+result alongside its own side-effect:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #a89984;">;; </span><span style="color: #a89984;">Show the result in the minibuffer for any registered form,
+</span><span style="color: #a89984;">;; </span><span style="color: #a89984;">using fancy-C-x-C-e-value inside the body.
+</span><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> my-macro <span style="color: #b57614;">(</span>name<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span>do-something name<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"&#8627; %s"</span> <span style="color: #076678;">(</span><span style="color: #076678;">pp-to-string</span> <span style="color: #076678;">fancy-C-x-C-e-value</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+For a fully standalone eros-lite that overlays <b>every</b> <code>C-x C-e</code>
+result (not just registered forms), the right primitive is
+<code>:filter-return</code> advice, which receives the return value directly:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #a89984;">;;; </span><span style="color: #a89984;">eros-lite --- overlay the result of C-x C-e.  No dependencies.
+</span>
+<span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">defun</span> <span style="color: #076678;">eros-lite--show</span> <span style="color: #b57614;">(</span>value<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">let*</span> <span style="color: #076678;">(</span><span style="color: #8f3f71;">(</span>str <span style="color: #98971a;">(</span><span style="color: #076678;">propertize</span> <span style="color: #b57614;">(</span><span style="color: #076678;">format</span> <span style="color: #689d6a;">" =&gt; %s"</span> <span style="color: #076678;">(</span><span style="color: #076678;">pp-to-string</span> value<span style="color: #076678;">)</span><span style="color: #b57614;">)</span>
+                          <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">face</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #b57614;">(</span><span style="color: #7c6f64; font-weight: bold;">:foreground</span> <span style="color: #689d6a;">"#888"</span> <span style="color: #7c6f64; font-weight: bold;">:slant</span> <span style="color: #7c6f64; background-color: #fbf1c7;">italic</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+         <span style="color: #8f3f71;">(</span><span style="color: #076678;">ov</span>  <span style="color: #98971a;">(</span><span style="color: #076678;">make-overlay</span> <span style="color: #b57614;">(</span><span style="color: #076678;">point</span><span style="color: #b57614;">)</span> <span style="color: #b57614;">(</span><span style="color: #076678;">point</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">overlay-put</span> <span style="color: #076678;">ov</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">after-string</span> str<span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">overlay-put</span> <span style="color: #076678;">ov</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">eros-lite</span>    <span style="color: #076678;">t</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">run-with-timer</span> 0 nil <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">lambda</span> <span style="color: #98971a;">()</span> <span style="color: #98971a;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #b57614;">(</span><span style="color: #076678;">overlayp</span> <span style="color: #076678;">ov</span><span style="color: #b57614;">)</span> <span style="color: #b57614;">(</span><span style="color: #076678;">delete-overlay</span> <span style="color: #076678;">ov</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+
+<span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">defun</span> <span style="color: #076678;">eros-lite--advice</span> <span style="color: #b57614;">(</span>value<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #076678;">(</span><span style="color: #076678;">null</span> <span style="color: #076678;">load-file-name</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">dolist</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">ov</span> <span style="color: #98971a;">(</span><span style="color: #076678;">overlays-in</span> <span style="color: #b57614;">(</span><span style="color: #076678;">point-min</span><span style="color: #b57614;">)</span> <span style="color: #b57614;">(</span><span style="color: #076678;">point-max</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #98971a;">(</span><span style="color: #076678;">overlay-get</span> <span style="color: #076678;">ov</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">eros-lite</span><span style="color: #98971a;">)</span> <span style="color: #98971a;">(</span><span style="color: #076678;">delete-overlay</span> <span style="color: #076678;">ov</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span>eros-lite--show value<span style="color: #076678;">)</span><span style="color: #b57614;">)</span>
+  value<span style="color: #689d6a;">)</span>
+
+<span style="color: #689d6a;">(</span><span style="color: #076678;">advice-add</span> <span style="color: #98971a; font-weight: bold;">#'</span><span style="color: #076678;">eval-last-sexp</span> <span style="color: #7c6f64; font-weight: bold;">:filter-return</span> <span style="color: #98971a; font-weight: bold;">#'</span><span style="color: #076678; font-weight: bold;">eros-lite--advice</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+<code>:filter-return</code> receives the return value and must return it
+(possibly modified; we return it unchanged).  <code>fancy-C-x-C-e-value</code>
+and this advice are orthogonal and coexist without conflict.
+</p>
+</div>
+</div>
+<div id="outline-container-orgfef274e" class="outline-4">
+<h4 id="orgfef274e"><span class="section-number-4">6.4.10.</span> Map result &mdash;visualise an alist as a <code>hierarchy.el</code> tree</h4>
+<div class="outline-text-4" id="text-6-4-10">
+<p>
+Sometimes we don't want to add extra behaviour to `C-x C-e` but
+make `C-u C-u C-x C-e` have extra behaviour: Really the more "C-u"
+one presses, the more powerful the command should be 😉
+</p>
+
+
+
+<p>
+When a form returns a nested alist (the data shape <code>map.el</code> works with),
+it's often far clearer to browse it as an interactive tree than to squint
+at a flat minibuffer echo.  This extension inspects
+<code>fancy-C-x-C-e-value</code>: if it looks like a map-style alist, it pops open
+a <code>hierarchy.el</code> widget buffer; otherwise it does nothing and lets the
+built-in overlay handle the display.
+</p>
+
+<p>
+Both <code>hierarchy</code> and <code>map</code> ship with Emacs ≥ 28.1, so there are no
+extra dependencies.
+</p>
+
+<p>
+<b>Setup</b> &mdash;evaluate this block once (e.g., add it to your init file
+after <code>(require 'fancy-C-x-C-e)</code>):
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #a89984;">;; </span><span style="color: #a89984;">Eval any form returning a nested plist to see the tree browser.
+</span>
+<span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">require</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">hierarchy</span><span style="color: #689d6a;">)</span>        <span style="color: #a89984;">;; </span><span style="color: #a89984;">Interactive, clickable, views of hierarchical data
+</span><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">require</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">json-navigator</span><span style="color: #689d6a;">)</span>   <span style="color: #a89984;">;; </span><span style="color: #a89984;">hierarchy.el specifically for JSON data
+</span>
+<span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #b57614;">(</span><span style="color: #b57614;">&amp;any</span> _head<span style="color: #b57614;">)</span> <span style="color: #b57614;">(</span><span style="color: #b57614;">&amp;rest</span> _<span style="color: #b57614;">)</span>
+                          <span style="color: #7c6f64; font-weight: bold;">:named</span> fce--map-hierarchy-viewer
+                          <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">and</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">map--plist-p</span> <span style="color: #076678;">fancy-C-x-C-e-value</span><span style="color: #8f3f71;">)</span>
+                                     <span style="color: #8f3f71;">(</span><span style="color: #076678;">equal</span> <span style="color: #98971a;">(</span><span style="color: #076678;">car</span> <span style="color: #076678;">current-prefix-arg</span><span style="color: #98971a;">)</span> 16<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span> <span style="color: #a89984;">; </span><span style="color: #a89984;">C-u C-u
+</span>                            <span style="color: #a89984;">;; </span><span style="color: #a89984;">Before [C-u C-u] can take place, [C-u C-x C-e] inserts the plist, so kill it first
+</span>                            <span style="color: #076678;">(</span><span style="color: #076678;">backward-sexp</span><span style="color: #076678;">)</span> <span style="color: #076678;">(</span><span style="color: #076678;">kill-sexp</span><span style="color: #076678;">)</span>
+                            <span style="color: #a89984;">;; </span><span style="color: #a89984;">Then show the buffer with the navigatable tree
+</span>                            <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">with-temp-buffer</span>
+                              <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">thread-last</span> <span style="color: #076678;">fancy-C-x-C-e-value</span>
+                                           <span style="color: #076678;">json-encode-plist</span>
+                                           <span style="color: #076678;">insert</span><span style="color: #8f3f71;">)</span>
+                              <span style="color: #8f3f71;">(</span><span style="color: #076678;">goto-char</span> <span style="color: #98971a;">(</span><span style="color: #076678;">point-min</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+                              <span style="color: #8f3f71;">(</span><span style="color: #076678;">json-navigator-navigate-after-point</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+<b>Try it</b> &mdash;define this function and then <code>C-u C-u C-x C-e</code> the call below it:
+</p>
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #98971a; font-weight: bold;">'</span><span style="color: #689d6a;">(</span> <span style="color: #7c6f64; font-weight: bold;">:host</span>  <span style="color: #689d6a;">"localhost"</span>
+   <span style="color: #7c6f64; font-weight: bold;">:ports</span> <span style="color: #b57614;">(</span> <span style="color: #7c6f64; font-weight: bold;">:http</span> 8080
+            <span style="color: #7c6f64; font-weight: bold;">:https</span> 8443<span style="color: #b57614;">)</span>
+   <span style="color: #7c6f64; font-weight: bold;">:tls</span>   <span style="color: #b57614;">(</span> <span style="color: #7c6f64; font-weight: bold;">:cert</span> <span style="color: #689d6a;">"/etc/ssl/cert.pem"</span>
+            <span style="color: #7c6f64; font-weight: bold;">:key</span>    <span style="color: #689d6a;">"/etc/ssl/key.pem"</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>   <span style="color: #a89984;">; </span><span style="color: #a89984;">C-u C-u C-x C-e here &#8594; hierarchy browser opens</span>
+</code></pre>
+</div>
+
+<p>
+You'll see a collapsible tree:
+</p>
+
+<pre class="example" id="orga06c5bc">
+▶ host → localhost
+▶ ports
+    ▶ http  → 8080
+    ▶ https → 8443
+▶ tls
+    ▶ cert → /etc/ssl/cert.pem
+    ▶ key  → /etc/ssl/key.pem
+</pre>
+
+<p>
+<code>C-u C-x C-e</code> on the call simply evaluates without opening the browser
+&mdash;the catch-all extension fires but <code>current-prefix-arg</code> being non-nil
+can be used to suppress it, e.g.:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #b57614;">(</span><span style="color: #b57614;">&amp;any</span> _head<span style="color: #b57614;">)</span> <span style="color: #b57614;">(</span><span style="color: #b57614;">&amp;rest</span> _<span style="color: #b57614;">)</span>
+  <span style="color: #7c6f64; font-weight: bold;">:named</span> fce--map-hierarchy-viewer
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">when</span> <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">and</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">not</span> <span style="color: #076678;">current-prefix-arg</span><span style="color: #8f3f71;">)</span>
+             <span style="color: #8f3f71;">(</span><span style="color: #076678;">fce--alist-p</span> <span style="color: #076678;">fancy-C-x-C-e-value</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #076678;">pop-to-buffer</span>
+     <span style="color: #8f3f71;">(</span><span style="color: #076678;">hierarchy-tree-display</span>
+      <span style="color: #98971a;">(</span><span style="color: #076678;">fce--alist-to-hierarchy</span> <span style="color: #076678;">fancy-C-x-C-e-value</span><span style="color: #98971a;">)</span>
+      <span style="color: #98971a;">(</span><span style="color: #98971a; font-weight: bold;">lambda</span> <span style="color: #b57614;">(</span>node _indent<span style="color: #b57614;">)</span>
+        <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">if</span> <span style="color: #076678;">(</span><span style="color: #076678;">fce--alist-p</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">cdr</span> node<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+            <span style="color: #076678;">(</span><span style="color: #076678;">insert</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">format</span> <span style="color: #689d6a;">"%s"</span> <span style="color: #98971a;">(</span><span style="color: #076678;">car</span> node<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+          <span style="color: #076678;">(</span><span style="color: #076678;">insert</span> <span style="color: #8f3f71;">(</span><span style="color: #076678;">format</span> <span style="color: #689d6a;">"%s &#8594; %s"</span> <span style="color: #98971a;">(</span><span style="color: #076678;">car</span> node<span style="color: #98971a;">)</span> <span style="color: #98971a;">(</span><span style="color: #076678;">cdr</span> node<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org251a3f5" class="outline-4">
+<h4 id="org251a3f5"><span class="section-number-4">6.4.11.</span> <code>load-file</code> &mdash;confirm the file path that was loaded</h4>
+<div class="outline-text-4" id="text-6-4-11">
+<p>
+A one-liner that echoes the resolved path &mdash;useful when <code>path</code> is a
+variable or a <code>expand-file-name</code> expression and you want to be sure
+exactly which file Emacs just read.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">load-file</span> <span style="color: #b57614;">(</span>path<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"Loaded: %s"</span> <span style="color: #076678;">(</span><span style="color: #076678;">eval</span> path<span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgbe1337f" class="outline-4">
+<h4 id="orgbe1337f"><span class="section-number-4">6.4.12.</span> <code>load</code> &mdash;force the <code>.el</code> source, never the stale <code>.elc</code></h4>
+<div class="outline-text-4" id="text-6-4-12">
+<p>
+<code>load</code> searches <code>load-path</code> and tries suffixes in this order
+(from <code>(get-load-suffixes)</code>): <code>.so</code>, <code>.dylib</code>, <code>.elc</code>, <code>.el</code>.
+So <code>(load "my-lib")</code> silently grabs <code>my-lib.elc</code> if it exists &mdash;during
+fast-and-loose development that stale bytecode is exactly what you
+<i>don't</i> want.  <code>load</code> itself always reloads unconditionally (unlike
+<code>require</code>, which skips when the feature is already in <code>features</code>), so
+the only fix needed is forcing the <code>.el</code> file.
+</p>
+
+<p>
+The trick is <code>locate-library</code> with an explicit <code>.el</code> suffix and
+<code>NOSUFFIX t</code>, so the resolver never adds extra suffixes on top:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">load</span> <span style="color: #b57614;">(</span>file<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">let*</span> <span style="color: #076678;">(</span><span style="color: #8f3f71;">(</span>bare   <span style="color: #98971a;">(</span><span style="color: #076678;">eval</span> file<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+         <span style="color: #8f3f71;">(</span>source <span style="color: #98971a;">(</span><span style="color: #076678;">locate-library</span> <span style="color: #b57614;">(</span><span style="color: #076678;">concat</span> bare <span style="color: #689d6a;">".el"</span><span style="color: #b57614;">)</span> <span style="color: #076678;">t</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> source
+        <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">progn</span> <span style="color: #98971a;">(</span><span style="color: #076678;">load</span> source nil nil <span style="color: #076678;">t</span><span style="color: #98971a;">)</span> <span style="color: #a89984;">;; </span><span style="color: #a89984;">first nil = keep errors visible; second nil = print normal load messages; t = treat source as a literal path so Emacs won't re-append .elc
+</span>               <span style="color: #98971a;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"Reloaded .el: %s"</span> source<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"No .el found for: %s"</span> bare<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-org7649345" class="outline-4">
+<h4 id="org7649345"><span class="section-number-4">6.4.13.</span> <code>require</code> &mdash;force-reload the <code>.el</code> even when already in <code>features</code></h4>
+<div class="outline-text-4" id="text-6-4-13">
+<p>
+<code>require</code> is the one that actually skips: if the feature symbol is
+already in <code>features</code>, <code>require</code> returns immediately and loads nothing.
+Combine the <code>features</code> eviction with the same <code>.el</code>-forcing technique:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">define-C-x-C-e-extension</span> <span style="color: #076678;">require</span> <span style="color: #b57614;">(</span>feature <span style="color: #b57614;">&amp;rest</span> _<span style="color: #b57614;">)</span>
+  <span style="color: #b57614;">(</span><span style="color: #98971a; font-weight: bold;">let*</span> <span style="color: #076678;">(</span><span style="color: #8f3f71;">(</span>name   <span style="color: #98971a;">(</span><span style="color: #076678;">symbol-name</span> <span style="color: #b57614;">(</span><span style="color: #076678;">eval</span> feature<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+         <span style="color: #8f3f71;">(</span>source <span style="color: #98971a;">(</span><span style="color: #076678;">locate-library</span> <span style="color: #b57614;">(</span><span style="color: #076678;">concat</span> name <span style="color: #689d6a;">".el"</span><span style="color: #b57614;">)</span> <span style="color: #076678;">t</span><span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span>
+    <span style="color: #076678;">(</span><span style="color: #98971a; font-weight: bold;">if</span> source
+        <span style="color: #8f3f71;">(</span><span style="color: #98971a; font-weight: bold;">progn</span>
+          <span style="color: #98971a;">(</span><span style="color: #98971a; font-weight: bold;">setq</span> features <span style="color: #b57614;">(</span><span style="color: #076678;">delq</span> <span style="color: #076678;">(</span><span style="color: #076678;">eval</span> feature<span style="color: #076678;">)</span> features<span style="color: #b57614;">)</span><span style="color: #98971a;">)</span>
+          <span style="color: #98971a;">(</span><span style="color: #076678;">load</span> source nil nil <span style="color: #076678;">t</span><span style="color: #98971a;">)</span> <span style="color: #a89984;">;; </span><span style="color: #a89984;">first nil = keep errors visible; second nil = print normal load messages; t = treat source as a literal path so Emacs won't re-append .elc
+</span>          <span style="color: #98971a;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"Force-reloaded .el: %s"</span> source<span style="color: #98971a;">)</span><span style="color: #8f3f71;">)</span>
+      <span style="color: #8f3f71;">(</span><span style="color: #076678;">message</span> <span style="color: #689d6a;">"No .el found for: %s"</span> name<span style="color: #8f3f71;">)</span><span style="color: #076678;">)</span><span style="color: #b57614;">)</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+
+<p>
+<code>(setq features (delq …))</code> evicts the symbol so <code>load</code> (called inside
+<code>require</code> normally) doesn't short-circuit &mdash;here we bypass <code>require</code>
+entirely and call <code>load</code> directly, so the eviction is just housekeeping
+to keep <code>features</code> consistent after the reload.
+</p>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orgd740e0d" class="outline-2">
+<h2 id="orgd740e0d"><span class="section-number-2">7.</span> Migration Guide</h2>
+<div class="outline-text-2" id="text-7">
+</div>
+<div id="outline-container-orgf1d0b33" class="outline-3">
+<h3 id="orgf1d0b33"><span class="section-number-3">7.1.</span> From <code>init.org</code> (defvar advice)</h3>
+<div class="outline-text-3" id="text-7-1">
+<p>
+Remove the <code>my/eval-last-sexp--defvar-acts-like-setq</code> defun, its
+<code>advice-add</code>, and surrounding comments.  Replace with:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-emacs-lisp"><code><span style="color: #a89984;">;; </span><span style="color: #a89984;">fancy-C-x-C-e ships a built-in defvar extension: C-x C-e on a
+</span><span style="color: #a89984;">;; </span><span style="color: #a89984;">defvar also resets its value so re-eval acts like setq.
+</span><span style="color: #689d6a;">(</span><span style="color: #98971a; font-weight: bold;">require</span> <span style="color: #98971a; font-weight: bold;">'</span><span style="color: #076678; font-weight: bold;">fancy-C-x-C-e</span><span style="color: #689d6a;">)</span>
+</code></pre>
+</div>
+</div>
+</div>
+<div id="outline-container-orgb921236" class="outline-3">
+<h3 id="orgb921236"><span class="section-number-3">7.2.</span> From <code>~/snap/snap.el</code></h3>
+<div class="outline-text-3" id="text-7-2">
+<ol class="org-ol">
+<li>Remove <code>snap--registry</code>, <code>snap--eval-last-sexp</code>, and its <code>advice-add</code>.</li>
+<li>Add <code>(require 'fancy-C-x-C-e)</code> near the top.</li>
+<li>In <code>snap-define-fixture</code>, replace <code>(puthash ',name t snap--registry)</code>
+with a <code>fancy-C-x-C-e-register</code> call (see Usage Examples above).</li>
+<li>Similarly update <code>snap-define-relation</code>.</li>
+<li>In <code>snap-tests.el</code>, replace any <code>snap--registry</code> membership check
+with <code>(fancy-C-x-C-e-registered-p 'the-macro-name)</code>.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org0264ada" class="outline-3">
+<h3 id="org0264ada"><span class="section-number-3">7.3.</span> From <code>~/actionable-query/actionable-query.el</code></h3>
+<div class="outline-text-3" id="text-7-3">
+<ol class="org-ol">
+<li>Remove <code>aq-defview-open-on-define</code> defvar.</li>
+<li>Remove <code>aq--eval-last-sexp</code> and its <code>advice-add</code>.</li>
+<li>Remove the macro-time <code>(when (pcase aq-defview-open-on-define …) …)</code>
+tail inside <code>actionable-query-defview</code>.</li>
+<li>Add <code>(require 'fancy-C-x-C-e)</code> near the top.</li>
+<li>After the macro definition, add the <code>define-C-x-C-e-extension</code>
+registration shown in Usage Examples above.</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org8756199" class="outline-2">
+<h2 id="org8756199"><span class="section-number-2">8.</span> Design Notes</h2>
+<div class="outline-text-2" id="text-8">
+</div>
+<div id="outline-container-org7ae3826" class="outline-3">
+<h3 id="org7ae3826"><span class="section-number-3">8.1.</span> Why not <code>:after</code> advice directly?</h3>
+<div class="outline-text-3" id="text-8-1">
+<p>
+Each package adding its own <code>:after</code> advice creates an unbounded pile of
+independent advice entries, with no way to query "which forms have
+registered behaviour" or remove one by name.  A central registry gives
+us <code>fancy-C-x-C-e-registered-p</code>, named extensions, and a single entry
+in the advice chain.
+</p>
+</div>
+</div>
+<div id="outline-container-org41dd745" class="outline-3">
+<h3 id="org41dd745"><span class="section-number-3">8.2.</span> Why <code>:around</code> rather than <code>:after</code>?</h3>
+<div class="outline-text-3" id="text-8-2">
+<p>
+We need to peek at the sexp <b>before</b> eval (since point may move after
+eval completes in some modes) and then fire after.  <code>:after</code> advice
+doesn't let us run code before the advisee.
+</p>
+</div>
+</div>
+<div id="outline-container-orgb25c8f1" class="outline-3">
+<h3 id="orgb25c8f1"><span class="section-number-3">8.3.</span> Why does eval always run first?</h3>
+<div class="outline-text-3" id="text-8-3">
+<p>
+The extension is strictly additive &mdash;it never replaces the normal eval.
+This means extensions compose safely: a future package registering
+another extension for the same form-head (via <code>fancy-C-x-C-e-register</code>
+replacing the prior entry) still always evaluates the form normally.
+</p>
+</div>
+</div>
+<div id="outline-container-orgef37e6f" class="outline-3">
+<h3 id="orgef37e6f"><span class="section-number-3">8.4.</span> Why does the extension fire even when eval errors?</h3>
+<div class="outline-text-3" id="text-8-4">
+<p>
+An error in the evaluated form shouldn't suppress the extension, because
+the whole point of many extensions is to give quick feedback about
+what you're editing.  If the form is malformed, the extension might still
+provide useful diagnostics.  The error re-signals normally after the
+extension completes, so error reporting is unaffected.
+</p>
+</div>
+</div>
+<div id="outline-container-orgc35cb35" class="outline-3">
+<h3 id="orgc35cb35"><span class="section-number-3">8.5.</span> The <code>load-file-name</code> guard</h3>
+<div class="outline-text-3" id="text-8-5">
+<p>
+<code>load-file-name</code> is non-nil whenever Emacs is inside <code>load</code>, <code>require</code>,
+or <code>org-babel-load-file</code>.  It is <code>nil</code> during interactive <code>eval-last-sexp</code>.
+This is the canonical test for "am I being called interactively?" that
+works across all startup mechanisms without any user-visible variable.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org60ced74" class="outline-2">
+<h2 id="org60ced74"><span class="section-number-2">9.</span> Running the Tests</h2>
+<div class="outline-text-2" id="text-9">
+<div class="org-src-container">
+<pre class="src src-sh"><code>emacs --batch <span style="color: #b57614; font-weight: bold;">\</span>
+  -l ~/fancy-C-x-C-e/fancy-C-x-C-e.el <span style="color: #b57614; font-weight: bold;">\</span>
+  -l ~/fancy-C-x-C-e/fancy-C-x-C-e-tests.el <span style="color: #b57614; font-weight: bold;">\</span>
+  -f ert-run-tests-batch-and-exit
+</code></pre>
+</div>
+
+<p>
+All 30 tests should pass.
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<p class="author">Author: Musa Al-hassy</p>
+<p class="date">Created: 2026-05-29 Fri 06:21</p>
+<p class="validation"><a href="https://validator.w3.org/check?uri=referer">Validate</a></p>
+</div>
+</body>
+</html>
